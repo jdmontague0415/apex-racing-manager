@@ -1,0 +1,119 @@
+import {tracks,base,growth,cap,effect,fansNeeded,points,prizes} from './data.ts'
+export const dt=.04
+export function grid(){
+ return Array.from({length:10},(_,id)=>({
+ id,d:-id*8,prev:-id*8,v:0,line:id%2?9:-9,target:id%2?9:-9,cool:0,pace:1,tire:1,draft:false,lap:0,last:0,best:0,cross:0
+ }))
+}
+export type Result={pos:number,track:number,league:number,prize:number,fans:number,pts:number,best:number}
+export function fresh(){
+ return {version:2,stamp:Date.now(),rate:8,cash:100,earned:0,fans:100,rep:0,level:base.map(()=>0),team:'Apex Motorsport',driver:'J. Stone',color:'#1663ff',trim:'#ffffff',number:27,
+ speed:1,auto:true,music:false,sound:false,reduced:false,compact:true,
+ league:0,track:0,season:1,round:0,scores:grid().map(()=>0),final:[] as number[],eligible:false,wins:0,podiums:0,titles:0,races:0,history:[] as Result[],
+ seed:7348,cars:grid(),time:-3,breakTime:0}
+}
+export type Game=ReturnType<typeof fresh>
+export const order=(g:Game)=>g.cars.slice().sort((a,b)=>b.d-a.d)
+export const ranking=(scores:number[])=>scores.map((_,i)=>i).sort((a,b)=>scores[b]-scores[a]||a-b)
+export const price=(i:number,n:number)=>Math.round(base[i]*growth[i]**n)
+export function quote(g:Game,i:number,q:number){
+ let n=0,cost=0
+ while(n<q&&n+g.level[i]<cap(i,g.league)){
+  let next=price(i,g.level[i]+n)
+  if(q===Infinity&&cost+next>g.cash)break
+  cost+=next;n++
+ }
+ return {n,cost,ok:n>0&&cost<=g.cash&&g.fans>=fansNeeded[i]&&(q===Infinity||q===n)}
+}
+export function buy(g:Game,i:number,q:number){
+ const {ok,n,cost}=quote(g,i,q)
+ if(ok){g.cash-=cost;g.level[i]+=n}
+ return ok
+}
+export function revenue(g:Game){
+ const e=(i:number)=>effect(i,g.level[i])
+ const seats=Math.min(e(9),Math.floor(g.fans*(.7+Math.min(.3,g.rep/500))))
+ const factor=(1+e(13))*(1+g.league*.7)
+ return [(6+Math.log2(g.fans/100)+Math.sqrt(g.rep)*.25+g.wins*.01)*(1+e(8)),seats*.04,g.fans*e(10),seats*.04*e(12)].map(x=>x*factor)
+}
+export const income=(g:Game)=>revenue(g).reduce((a,b)=>a+b)
+export function earn(g:Game,n:number){g.cash+=n;g.earned+=n}
+function random(g:Game){g.seed=(Math.imul(g.seed,1664525)+1013904223)>>>0;return g.seed/4294967296}
+export function stats(g:Game,id:number){
+ const you=id===9,e=(i:number)=>effect(i,g.level[i]),skill=you?.82+e(6)*.2:.97-id*.018
+ const f=you?1:1.018+(8-id)*.021+g.league*.035
+ return {top:69*(you?1+e(2):f+(id%3-1)*.026),grip:69*(you?1+e(4):f-(id%3-1)*.026),
+ acc:14*(you?1+e(3):f),brake:21*(you?1+e(5):f),skill,consistency:you?.7+e(6)*.35:id===2?.97:id===3?.5:.8,
+ pass:you?.34+e(0):id===3?.56:.33,draft:you?.045+e(1):.06,reliability:you?.98+e(7)*.02:.994}
+}
+export function finish(g:Game){
+ const cars=order(g),pos=cars.findIndex(c=>c.id===9)
+ cars.forEach((c,i)=>g.scores[c.id]+=points[i])
+ const prize=prizes[pos]*2**g.league,fans=Math.round((10+(9-pos)*4)*(1+effect(11,g.level[11])))
+ g.history.unshift({pos:pos+1,prize,fans,pts:points[pos],best:g.cars[9].best,track:g.track,league:g.league})
+ g.history.length=Math.min(100,g.history.length)
+ g.races++;g.round++;g.fans+=fans;g.rep+=10-pos;earn(g,prize)
+ if(pos===0)g.wins++
+ if(pos<3)g.podiums++
+ if(g.round===8){
+  g.final=g.scores.slice()
+  const rank=ranking(g.final).indexOf(9)
+  earn(g,(10-rank)*120*2**g.league);g.fans+=(10-rank)*25;g.rep+=10-rank
+  if(!rank){g.titles++;g.eligible=g.league<5}
+ }
+ g.breakTime=6
+}
+export const circuit=(league:number,round:number)=>Math.max(0,league-[0,1,0,2,0,1,0,0][round])
+export function restart(g:Game){
+ if(g.round===8){g.season++;g.round=0;g.scores.fill(0)}
+ g.track=circuit(g.league,g.round);g.cars=grid();g.time=-3;g.breakTime=0
+}
+export function promote(g:Game){
+ if(!g.eligible||g.league>=5)return false
+ g.league++;g.eligible=false;g.round=8;restart(g);return true
+}
+export function step(g:Game){
+ earn(g,income(g)*dt)
+ if(g.breakTime){
+  if(g.auto&&(g.breakTime-=dt)<=0)restart(g)
+  return
+ }
+ g.time+=dt
+ if(g.time<0)return
+ const tr=tracks[g.track],L=tr.length
+ for(const c of order(g)){
+  const s=stats(g,c.id),idx=Math.floor(c.d/L*1024)&1023
+  const bend=tr.curve[idx],ahead=tr.curve[(idx+Math.round(c.v*.65))&1023]
+  const gap=(d:number)=>(d-c.d+L*10)%L
+  const free=(line:number)=>!g.cars.some(b=>b!==c&&Math.abs(b.line-line)<12&&Math.min(gap(b.d),L-gap(b.d))<14)
+  let front:typeof c|undefined,space=Infinity
+  for(const b of g.cars){
+   if(b===c||Math.abs(b.line-c.line)>=12)continue
+   const dist=gap(b.d)
+   if(dist<space){space=dist;front=b}
+  }
+  c.draft=space<30&&bend<.2
+  let target=Math.min(s.top,s.grip*(1-.61*bend)*c.tire,s.grip*(1-.61*ahead)+s.brake*.37)
+  if((c.cool-=dt)<=0){
+   c.cool=.55+random(g)*.6
+   c.pace=1+(random(g)-.5)*(1-s.consistency)*.21
+   if(random(g)>s.reliability)c.pace*=.78
+   if(front&&space<26){
+    const alt=c.line>0?-9:9
+    const chance=(s.pass+(target-front.v)*.026+s.draft)*s.skill*(1-.68*bend)*(front.id===1?.65:1)
+    if(free(alt)&&random(g)<chance)c.target=alt
+   }else if(space>35&&free(-9))c.target=-9
+  }
+  const next=c.line+Math.sign(c.target-c.line)*Math.min(1.5,Math.abs(c.target-c.line))
+  if(!g.cars.some(b=>b!==c&&Math.abs(next-b.line)<12&&Math.min(gap(b.d),L-gap(b.d))<7))c.line=next
+  target*=c.pace*(c.draft?1+s.draft:1)
+  c.v+=Math.max(-s.brake*dt,Math.min(s.acc*dt*(c.draft?1+s.draft*4:1),target-c.v))
+  if(front&&space<14&&Math.abs(c.line-front.line)<12)c.v=Math.min(c.v,front.v+Math.max(0,space-8),Math.max(0,(space-6.8)/dt))
+  c.prev=c.d;c.d+=c.v*dt;c.tire=Math.max(.98,c.tire-.000006)
+  if(c.d>=(c.lap+1)*L){
+   c.lap++;c.last=g.time-c.cross;c.cross=g.time;c.best=Math.min(c.best||Infinity,c.last)
+  }
+ }
+ if(g.cars.some(c=>c.lap>=tr.laps))finish(g)
+}
+

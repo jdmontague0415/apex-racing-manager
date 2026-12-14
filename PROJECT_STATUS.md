@@ -1,0 +1,8 @@
+# Local release report
+
+1. Core. Fixed 25 Hz racing, interpolated canvas, grid, countdown, four laps, passive income, automated restart and device save. Verified lap and income tests.
+2. Racing. Seeded pace changes, blocking, passing lines, drafting, classification and payouts. Traffic, determinism and stronger-car tests passed. Gaps are estimates from distance and leader speed. Classification freezes when the leader finishes.
+3. Management. Fourteen upgrades, team editing, revenue and capped offline earnings. Pricing, purchase, migration, corruption fallback and duplicate reward tests passed.
+4. Progression. Eight rounds, persistent rivals, six circuits and six leagues. Scoring, season completion and promotion passed. Fully upgraded cars won a seeded season in every league.
+5. Polish. Responsive controls, optional synthesized sound/music, reduced motion, portable file, manifest, icons, service worker and Actions workflow. Chrome passed 375, 390, 430 and 1280 px checks on development, production and portable versions. Production passed offline reload plus export/reset/import. Tests ran on the integrated release. The ten shared test cases ran directly in Node because Vitest was unavailable offline. TypeScript and Vite production build passed. The Vitest wrapper and Actions workflow await a connected environment.
+6. Future. Pit stops, strategic tire choices, weather, hiring and multi-car teams are deferred. Validate on real iOS and live Pages when publication is requested. No public deployment was made.

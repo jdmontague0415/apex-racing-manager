@@ -1,0 +1,11 @@
+# Economy observations
+
+Run node balance.mjs for a seeded 90-minute comparison. Every five seconds the buyer tries one level of each eligible part, cheapest first. No automatic promotion. Times are simulated at 1×.
+
+| Strategy | First top five | First podium | First win | First title | Final income/s |
+| --- | --- | --- | --- | --- | --- |
+| Performance | 23m 15s | 29m 24s | — | — | $19 |
+| Business | — | — | — | — | $556 |
+| Mixed | 14m 39s | 18m 20s | 35m 32s | 78m 14s | $1,008 |
+
+The mixed path reached the intended milestone windows in this seed. Performance-only play is slower than intended, especially for the first top five. Check other purchase orders and more seeds before changing costs. Offline income is half the saved rate for up to eight real hours. The clock runs no races while hidden. Hardware levels use an exponential ceiling and geometric prices in src/data.ts. The next league increases the caps. Income, traffic and opponent formulas live in src/engine.ts.
