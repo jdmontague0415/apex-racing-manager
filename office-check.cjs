@@ -1,0 +1,76 @@
+const assert=require('node:assert/strict')
+module.exports=async function checkOffice(browser,url){
+ const p=await browser.newPage({viewport:{width:375,height:850}})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.setDefaultTimeout(4000)
+ await p.goto(url)
+ const btn=(name)=>p.getByRole('button',{name,exact:true})
+ const click=name=>btn(name).click()
+ const shot=async name=>{if(process.env.SNAP)await p.screenshot({path:'../'+name+'.png'})}
+ await click('Pause')
+ p.on('dialog',d=>d.accept())
+ const load=async data=>{
+  await click('Settings')
+  await p.locator('input[type=file]').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(data)})
+  await p.locator('canvas').waitFor()
+ }
+ await load(await p.evaluate(()=>{
+  const k='apex-manager:slot1:v2',g=JSON.parse(localStorage.getItem(k))
+  Object.assign(g,{cash:10000000,rp:5000,fans:5000,speed:0,time:15})
+  return JSON.stringify(g)
+ }))
+ await click('HQ')
+ for(const width of [1280,430,390,375]){
+  await p.setViewportSize({width,height:850})
+  for(const name of ['Research','Chassis','Drivers','Sponsors','Museum','Campus']){
+   await click(name)
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' at '+width)
+  }
+ }
+ await shot('campus')
+ for(let i=0;i<7;i++){
+  await p.locator('.plots button').nth(i).click()
+  await p.locator('.focus button').click()
+  if(i===1)await p.locator('.focus button').click()
+ }
+ await shot('built')
+ await click('Research')
+ for(let i=0;i<3;i++)await p.locator('.tree button').nth(i).click()
+ await shot('tree')
+ await click('Chassis')
+ await click('Develop GP-02')
+ await click('Twin stripe')
+ await shot('chassis')
+ await click('Drivers')
+ await p.getByText(/Enter second car/).click()
+ await p.getByText('Sign · $25,000',{exact:true}).click()
+ await click('Car 2')
+ await p.getByText('Sign · $5,000',{exact:true}).click()
+ await shot('drivers')
+ await click('Sponsors')
+ await click('Car 1')
+ await p.getByText('Sign for 8 races').first().click()
+ await click('Museum')
+ await shot('museum')
+ await p.reload()
+ const save=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('apex-manager:slot1:v2')))
+ const g=await save()
+ assert.equal(g.model,1);assert.equal(g.stripe,2);assert(g.entry)
+ assert.deepEqual(g.assigned,[3,1]);assert.equal(g.deals[0],1)
+ await load(await p.evaluate(()=>{
+  const k='apex-manager:slot1:v2',g=JSON.parse(localStorage.getItem(k))
+  Object.assign(g,{round:8,breakTime:.08,speed:1,track:g.schedule[7]})
+  return JSON.stringify(g)
+ }))
+ await p.locator('.duoline').waitFor()
+ await shot('second')
+ await click('League')
+ await p.getByText('Constructors’ championship').waitFor()
+ await click('HQ');await click('Sponsors');await click('Car 2')
+ await p.getByText('Sign for 8 races').nth(1).click()
+ assert.deepEqual((await save()).deals,[1,2])
+ assert.deepEqual(errors,[])
+ await p.close()
+ console.log('PASS HQ, chassis, hires, sponsorships and constructors')
+}

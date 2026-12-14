@@ -1,3 +1,5 @@
+import {invest,rating,limit,climate,constructors,initial,driverName,market} from './src/management.ts'
+import {prestige} from './src/engine.ts'
 import {calendar,restart,upcoming,hire,contract,manageRace} from './src/engine.ts'
 import assert from 'node:assert/strict'
 import {fresh,step,quote,buy,earn,price,income,order,finish,promote,stats} from './src/engine.ts'
@@ -5,6 +7,52 @@ import {decode,offline,repository} from './src/save.ts'
 import {tracks,cap} from './src/data.ts'
 function run(g,n){for(let j=0;j<n;j++)step(g)}
 export const cases={
+ isolatedSave(){const storage=new Map(),key='apex-manager:slot1';const g=fresh();g.cash=660;storage.set(key,JSON.stringify({...g,version:5}));const db=repository({getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)});const imported=db.load();assert.equal(imported.cash,660);imported.cash=800;db.save(imported);assert.equal(JSON.parse(storage.get(key)).cash,660);assert.equal(db.load().cash,800)},
+ legacyV5(){
+  const g=fresh();run(g,2600);g.cash=12000;buy(g,2,1)
+  const old={...g,version:5};for(const k of Object.keys(initial()))delete old[k]
+  const next=decode(JSON.stringify(old))
+  for(const k of Object.keys(old))if(k!=='version')assert.deepEqual(next[k],old[k])
+  assert.equal(next.version,6);assert(!next.entry)
+ },
+ building(){
+  const g=fresh();assert(!invest(g,'build',4));g.cash=1e7
+  const cost=quote(g,0,1).cost
+  for(let i=0;i<7;i++)assert(invest(g,'build',i))
+  run(g,250);assert(g.rp>1);assert(quote(g,0,1).cost<cost);assert.equal(limit(g,2),27)
+  assert(!invest(g,'research',0));g.rp=1e6;assert(!invest(g,'research',3))
+  const s=stats(g,9)
+  for(let m=0;m<4;m++){
+   assert(!invest(g,'model'))
+   for(let j=0;j<3;j++)assert(invest(g,'research',3*m+j))
+   assert(invest(g,'model'))
+  }
+  assert(!invest(g,'model'));assert(stats(g,9).top>s.top);assert.equal(g.model,4)
+  assert.deepEqual(decode(JSON.stringify(g)),g)
+ },
+ contracts(){
+  const g=fresh();assert(!invest(g,'sponsor',2));assert(invest(g,'sponsor',1))
+  assert(!invest(g,'sponsor',1));assert(income(g)>8)
+  for(let i=0;i<8;i++){g.cars[9].d=700;finish(g);assert.equal(g.payout,500);restart(g)}
+  assert.equal(g.deals[0],0);assert.equal(g.terms[0],0);assert(invest(g,'sponsor',2))
+ },
+ team(){
+  const g=fresh();g.cash=1e6;assert(!invest(g,'enter'));g.model=1;g.buildings[1]=2;assert(invest(g,'enter'))
+  assert(!g.dual);assert(invest(g,'sign',3));assert(!invest(g,'sign',3,1));assert(invest(g,'sign',2,1))
+  assert.notEqual(driverName(g,9),market[3][0]);g.round=8;restart(g)
+  assert(g.dual);assert.equal(driverName(g,9),market[3][0]);assert.equal(driverName(g,8),market[2][0])
+  for(let j=0;j<8;j++){g.cars[8].d=101;g.cars[9].d=100;finish(g);if(j<7)restart(g)}
+  assert.equal(g.titles,1);assert.equal(g.teamTitles,1);assert.equal(constructors(g.scores)[4],344)
+  assert(g.eligible);assert(rating(g,3)>76);assert(rating(g,2,1)<=79)
+  assert.deepEqual(decode(JSON.stringify(g)),g)
+ },
+ dynasty(){
+  const g=fresh();assert(!prestige(g));g.league=5;g.round=7;g.cars[9].d=12;finish(g);assert(g.world)
+  assert(prestige(g));assert.equal(g.legacy,1);assert.equal(g.round,0);assert.equal(income(g),10);assert(g.medals[9]);assert(!prestige(g))
+ },
+ weather(){const g=fresh();g.track=7;assert.equal(climate(g),'Night');g.track=2;assert.equal(climate(g),'Rain');const wet=stats(g,9).grip;g.season++;assert(stats(g,9).grip>wet)},
+ validation(){const g=fresh();for(const bad of [{model:10},{roster:[2,2]},{tech:[true]},{dual:true},{buildings:[-1,1,1,1,1,1,1]}])assert.throws(()=>decode(JSON.stringify({...g,...bad})))},
+
  calendar(){for(let l=0;l<6;l++)for(let s=1;s<10;s++){const a=calendar(s,l);assert.equal(new Set(a).size,8);assert(!a.includes(0));assert.notEqual(a[7],calendar(s+1,l)[0])}},
  rotation(){const g=fresh();for(let j=0;j<16;j++){const next=upcoming(g);while(!g.breakTime)step(g);assert.equal(upcoming(g),next);assert.deepEqual(decode(JSON.stringify(g)).schedule,g.schedule);restart(g);assert.equal(g.track,next)}},
  legacyOval(){const g=fresh();g.track=0;g.version=4;delete g.schedule;finish(g);g.breakTime=0;g.time=9;const n=decode(JSON.stringify(g));assert.equal(n.track,0);assert.equal(n.schedule[0],0);assert(upcoming(n)>0);assert.equal(n.cash,g.cash)},

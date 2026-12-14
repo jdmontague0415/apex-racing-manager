@@ -1,0 +1,29 @@
+body nav{gap:0}body nav button{width:min(20%,160px)}
+body .hqjump,.duoline{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;padding:13px 16px;margin:0 0 12px;background:#142849;color:white;border-radius:12px}
+.hqjump span,.rp{color:#76ece4}.duoline{margin:6px 0;font-size:12px;overflow-wrap:anywhere}
+.office .rp{font-size:13px;color:#076a62}
+.office .tabs,.plots,.tree,.trophies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.office .tabs button,.plots button{background:white;color:#324969;border:1px solid #d6e1ed;font-size:13px}
+.office button[aria-pressed=true]{color:white;background:#165ada;border-color:#165ada}
+.office .plots{grid-template-columns:repeat(2,minmax(0,1fr))}
+.plots button{display:flex;align-items:center;text-align:left;gap:8px}
+.plots small{margin:0 0 0 auto;color:inherit}
+.plots b{background:#132d56;color:#fff;padding:4px 7px;border-radius:6px}
+.office section{background:white;border-radius:14px;border:1px solid #d9e3ef;padding:17px;margin-bottom:12px}
+.office .row{flex-wrap:wrap}.office .seg button{flex:1;padding:7px}
+.office .focus{border-radius:0 0 15px 15px}.office .focus h2,.office .row h2{margin:0}
+.office .focus p{margin:8px 0 12px}
+.office progress{width:100%;height:9px;margin:12px 0;accent-color:#1c67df}
+.campus,.showcar{display:block;width:100%;border-radius:15px 15px 0 0}.showcar{border-radius:14px;margin-bottom:10px}.office .showcar{border-radius:14px 14px 0 0;margin:0}
+.campus g[style]{touch-action:manipulation}
+.office .tree{row-gap:17px}.tree section{margin:0;display:flex;flex-direction:column;position:relative;text-align:center;padding:12px 6px}
+.tree section:nth-child(n+4):before{content:"";position:absolute;top:-18px;left:50%;height:17px;width:2px;background:#95b6dc}
+.tree strong{display:block;margin-top:6px}.tree p{font-size:13px;margin:6px 0 10px}.tree button{margin-top:auto;font-size:13px;padding:7px 2px}
+.tree .built{background:#e1f8ee;border-color:#8dd5b8}.built button:disabled{color:#08694a;background:#bdedd9}
+.trophies div{text-align:center;border-radius:10px;background:#eff3f8;color:#a2b3c9;padding:10px 0}.trophies .gold{background:#fff3cd;color:#ba7808}.trophies b{display:block;color:#15243c}
+.victory{position:absolute;left:50%;top:15%;transform:translateX(-50%);background:#ffc653;color:#171e32;white-space:nowrap;padding:6px 14px;font-weight:900;font-style:italic;border-radius:4px;animation:raise .6s ease-out}
+@keyframes raise{from{opacity:0;top:5%}}
+@media(max-width:540px){.office .tabs,.plots,.tree{gap:5px}.office .tree{row-gap:17px}.office .tabs button,.plots button{padding:8px 5px;font-size:12px}.plots button{gap:4px}.plots small{font-size:10px}.office section{padding:12px}.office .tree section{padding:9px 4px;font-size:12px}.tree p{font-size:11px}.office h1{font-size:18px}.office .rp{font-size:11px}.office .seg button{font-size:12px}.office .trophies small{font-size:10px}.office h2{font-size:16px}.duoline{padding:9px;font-size:11px}body nav button{padding-inline:0}.office .tabs{position:sticky;top:0;background:#eef2f7;padding-block:5px;z-index:2}}
+
+
+body .launch{background:linear-gradient(105deg,#122544,#193b62);border-left:4px solid #42ddc2;font-size:13px;padding:10px 13px}body .launch span{font-size:12px} @media(max-width:540px){.office .tabs{top:0}.office .tabs button{min-height:40px}}

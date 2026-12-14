@@ -1,3 +1,4 @@
+import {climate,banner,owned,deals} from './management.ts'
 import {tracks,rivals} from './data.ts'
 import type {Game} from './engine.ts'
 export function renderer(canvas:HTMLCanvasElement){
@@ -5,8 +6,8 @@ export function renderer(canvas:HTMLCanvasElement){
  bg.width=canvas.width=1600;bg.height=canvas.height=840
  const b=bg.getContext('2d')!
  for(const ctx of [c,b])ctx.scale(2,2)
- let id=-1
- function landscape(){
+ let id=-1,scene=''
+ function landscape(g:Game){
   const tr=tracks[id]
   let seed=11+id*137
   function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -60,7 +61,7 @@ export function renderer(canvas:HTMLCanvasElement){
    b.fillStyle='#24323b75';b.fillRect(x+4,y+5,91,33)
    b.fillStyle='#dce4df';b.fillRect(x,y,91,32)
    for(let j=0;j<5;j++)for(let k=0;k<21;k++){
-    b.fillStyle=['#405274','#eac886','#325684','#b94538','#748389'][Math.floor(rnd()*5)]
+    b.fillStyle=rnd()>Math.min(1,g.fans/900)?'#899aa8':['#405274','#eac886','#325684','#b94538','#748389'][Math.floor(rnd()*5)]
     b.fillRect(x+4+k*4,y+2+j*6,3,5)
    }
   }
@@ -93,7 +94,22 @@ export function renderer(canvas:HTMLCanvasElement){
   b.restore()
  }
  return (g:Game,alpha:number)=>{
-  if(id!==g.track){id=g.track;landscape()}
+  const sky=climate(g),key=[g.track,sky,banner(g),Math.min(90,Math.floor(g.fans/10)),g.deals.join()].join(':')
+  if(key!==scene){
+   id=g.track;scene=key;landscape(g)
+   for(const j of [0,1]){
+    const x=j?633:19
+    b.fillStyle='#102038';b.fillRect(x,12,148,25)
+    b.fillStyle=deals[g.deals[j]][5];b.fillRect(x,12,5,25)
+    b.fillStyle='white';b.font='italic bold 15px Arial';b.textAlign='center'
+    b.fillText((j&&g.deals[1]?deals[g.deals[1]][0]:banner(g)).toUpperCase(),x+76,30,132)
+   }
+   if(sky==='Sunset'){
+    const cast=b.createLinearGradient(0,0,730,420);cast.addColorStop(0,'#ffac46a0');cast.addColorStop(.5,'#ee714234');cast.addColorStop(1,'#25174988')
+    b.fillStyle=cast;b.fillRect(0,0,800,420)
+   }
+   if(sky==='Rain'){b.fillStyle='#19376960';b.fillRect(0,0,800,420)}
+  }
   c.drawImage(bg,0,0,800,420)
   const tr=tracks[id]
   for(const car of g.cars){
@@ -104,16 +120,34 @@ export function renderer(canvas:HTMLCanvasElement){
    const box=(color:string,x:number,y:number,w:number,h:number)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
    box('#10162077',-9,-4,23,12)
    for(let u of [-8,4])for(let v of [-6,3])box('#10141c',u,v,5,3)
-   const paint=you?g.color:rivals[car.id][2]
+   const ours=owned(g,car.id),mate=ours&&!you
+   const paint=ours?mate?g.trim:g.color:rivals[g.dual?Math.min(car.id,7-car.id):car.id][2]
+   const trim=ours?mate?g.color:g.trim:'#fff'
+   if(sky==='Rain'&&car.v>15){c.fillStyle='#e4f6ff65';c.beginPath();c.moveTo(-9,0);c.lineTo(-24,-8);c.lineTo(-24,8);c.fill()}
+   if(ours)c.scale(1+g.model*.035,1+g.model*.025)
    box(paint,-9,-4,14,8);box(paint,4,-2,7,4);box(paint,9,-5,2,10);box(paint,-11,-6,3,12)
-   box(you?g.trim:'#fff',-7,-1,15,2);box('#141b26',-3,-3,6,6);box('#d9e7f4',-2,-2,3,3)
+   box(trim,-11,-6,1,12)
+   if(ours&&g.stripe===2){box(trim,-7,-3,12,1);box(trim,-7,2,12,1)}
+   else if(ours&&g.stripe===1){c.strokeStyle=trim;c.lineWidth=1.7;c.beginPath();c.moveTo(-7,-4);c.lineTo(2,0);c.lineTo(-7,4);c.stroke()}
+   else box(trim,-7,-1,15,2)
+   if(ours){box(deals[g.deals[mate?1:0]][5],-6,-2,2,4);box(trim,9,-5,1,10)}
+   box('#141b26',-3,-3,6,6);box('#d9e7f4',-2,-2,3,3)
    c.restore()
+   if(mate){c.strokeStyle='#ffe762';c.lineWidth=2;c.beginPath();c.arc(X,Y,14,0,7);c.stroke();box('#112033',X-11,Y+16,22,16);c.fillStyle='white';c.font='bold 14px Arial';c.textAlign='center';c.fillText('II',X,Y+29)}
    if(you){
     const dy=Y<45?34:-22
     box(car.draft?'#00765c':'#08265a',X-22,Y+dy-12,44,20)
     c.fillStyle='white';c.textAlign='center';c.font='bold 15px Arial';c.fillText(g.pit?'PIT':'YOU',X,Y+dy+3)
     c.beginPath();c.arc(X,Y,14,0,7);c.strokeStyle='#fff';c.lineWidth=2;c.stroke()
    }
+  }
+  if(sky==='Rain'&&!g.reduced){
+   c.strokeStyle='#deefff69';c.lineWidth=1.4;c.beginPath()
+   for(let j=0;j<160;j++){
+    const x=((j*79-g.time*126)%820+820)%820,y=((j*53+g.time*320)%444+444)%444
+    c.moveTo(x,y);c.lineTo(x-5,y+13)
+   }
+   c.stroke()
   }
  }
 }

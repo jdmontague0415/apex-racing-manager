@@ -33,6 +33,7 @@ const {chromium}=require('playwright'),assert=require('node:assert')
  await p.getByText('1 / 6 hired',{exact:true}).waitFor()
  await p.getByRole('button',{name:'Quick',exact:true}).click()
  if(url.includes('4186')){
+ await require('./office-check.cjs')(b,url)
   const download=p.waitForEvent('download')
  await p.getByLabel('Settings').click()
  await p.getByText('Export JSON').click()

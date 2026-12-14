@@ -1,3 +1,13 @@
+# Management expansion · v2.0
+
+HQ is the permanent management hub. Each of seven buildings has five levels. Research is purchased immediately with RP earned from races, achievements, the engineering office and technical staff. Three parallel paths meet at each of four chassis unlocks. Previously earned parts carry forward.
+
+Drivers cost a one-time fee and join next season. They remain signed until replaced. XP follows each driver. Car 2 requires GP-02, workshop 2 and $30,000. It replaces a rival at the season boundary. Once entered, the ten cars race as five two-car constructors. Either driver can win promotion. Top constructor earns $2,000 times the league prize factor. Sponsors last eight finishes per car. RP accrues during active simulation only. The idle award is cash only.
+
+Weather and lighting are selected by round. Rain reduces grip and wet specialists recover some of it. Team colors, stripes and chassis affect the live sprites. The museum keeps new cups by league. Old titles remain in aggregate because older saves contain no per-league records. Prestige is manual after a v2 World title. Each reset adds 25 percentage points to passive income.
+
+The local v2 slot is initialized once from the older career. Old tabs do not overwrite it. Export JSON before resetting or moving between devices.
+
 # Racing model
 
 The engine owns a serializable Game value. Its step accepts no UI objects or wall clock. Race distance in meters determines both order and rendering. Each circuit samples a closed spline into 1,024 evenly spaced locations. Direction changes determine speed limits and passing difficulty. Cars look ahead, brake, accelerate, draft and check for nearby vehicles before changing lateral offset. The renderer draws the scenery once per track and rotates cars along the interpolated path.

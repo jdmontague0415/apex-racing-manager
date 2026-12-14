@@ -1,3 +1,7 @@
+# Apex 2.0
+
+Management expansion released as one update. Seven facilities, twelve research projects, five cars, six driver profiles, three commercial offers per active car, automatic driving in varied conditions, a second entry, team standings, achievements, trophy room and optional prestige. A Chrome test career purchased facilities, chassis and drivers, then entered two cars and verified sponsorships. Browser testing uses desktop Chrome at mobile and desktop widths. Physical iPhone validation remains pending.
+
 # Version 1.3
 
 Eight unique road circuits per season, automatic venue changes, race previews, circuit maps and results. Save schema 5 preserves existing races. Passed 17 simulation and persistence tests plus Chrome smoke tests across the development server, production preview and standalone HTML.

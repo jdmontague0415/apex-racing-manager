@@ -1,3 +1,7 @@
+# Version 2.0
+
+Run node career.mjs to simulate a single seeded investment plan with no grants of extra cash or research. It invests every ten game seconds and immediately takes available promotions. The six titles arrived around 41, 54, 66, 78, 90 and 101 minutes. It acquired GP-05, three constructors’ titles and a prestige reset. This is an automated example, not a target for casual play.
+
 # Version 1.3
 
 On the eight-circuit calendar the mixed plan won at 37m11s and secured a title at 67m29s. With staffing the first win came at 32m18s and title at 53m56s. Four-lap races take about 87 to 101 seconds at the start.
