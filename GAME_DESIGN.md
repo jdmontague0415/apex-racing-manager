@@ -5,3 +5,7 @@ The engine owns a serializable Game value. Its step accepts no UI objects or wal
 Regional uses the oval. Promotion introduces a new home track and revisits earlier courses on selected rounds. Race points follow 25/18/15/12/10/8/6/4/2/1. Ties favor lower grid index. First in points earns a title and eligibility. Promotion starts a fresh season. The last 100 finishes and previous final standings remain available.
 
 The save adapter in src/save.ts handles serialization, validation, migrations, offline credit and backups. New storage implementations can supply StoragePort. For async cloud saves, queue snapshots outside the simulation, associate the slot with a user account and resolve conflicts before replacing state. A leaderboard can consume finish events separately. Local saves are editable and would need independent verification for competitive play.
+
+## Version 1.1 race strategy
+
+Conserve, Balanced and Attack change pace, passing odds, mechanical risk and wear immediately. Soft, Medium and Hard tires lose 32%, 18% and 10.5% per lap at balanced pace. Grip drops sharply below 33% condition. Tires reset each race. Choose on the grid for an immediate change or during a race to set the next stop and following grid. Book a stop before the final lap. At the line the car moves off track for 2.2 simulated seconds, waits for a free lane and rejoins at 35 m/s. This is a simplified service stop. Rivals run balanced medium tires without stops.

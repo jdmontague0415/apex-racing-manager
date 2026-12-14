@@ -1,3 +1,9 @@
+# Version 1.1
+
+With balanced medium tires the mixed strategy reached top five at 9m44s, podium at 18m21s, a win at 41m44s and a championship at 68m39s. Performance-only reached top five at 18m22s and podium at 27m. Business-only earned $529/s after 90 minutes without a top-five result.
+
+## Previous version
+
 # Economy observations
 
 Run node balance.mjs for a seeded 90-minute comparison. Every five seconds the buyer tries one level of each eligible part, cheapest first. No automatic promotion. Times are simulated at 1×.

@@ -7,7 +7,7 @@ export function grid(){
 }
 export type Result={pos:number,track:number,league:number,prize:number,fans:number,pts:number,best:number}
 export function fresh(){
- return {version:2,stamp:Date.now(),rate:8,cash:100,earned:0,fans:100,rep:0,level:base.map(()=>0),team:'Apex Motorsport',driver:'J. Stone',color:'#1663ff',trim:'#ffffff',number:27,
+ return {version:3,mode:1,rubber:1,nextTire:1,box:false,pit:0,stops:0,stamp:Date.now(),rate:8,cash:100,earned:0,fans:100,rep:0,level:base.map(()=>0),team:'Apex Motorsport',driver:'J. Stone',color:'#1663ff',trim:'#ffffff',number:27,
  speed:1,auto:true,music:false,sound:false,reduced:false,compact:true,
  league:0,track:0,season:1,round:0,scores:grid().map(()=>0),final:[] as number[],eligible:false,wins:0,podiums:0,titles:0,races:0,history:[] as Result[],
  seed:7348,cars:grid(),time:-3,breakTime:0}
@@ -66,11 +66,22 @@ export function finish(g:Game){
 export const circuit=(league:number,round:number)=>Math.max(0,league-[0,1,0,2,0,1,0,0][round])
 export function restart(g:Game){
  if(g.round===8){g.season++;g.round=0;g.scores.fill(0)}
+ g.rubber=g.nextTire;g.box=false;g.pit=0;g.stops=0
  g.track=circuit(g.league,g.round);g.cars=grid();g.time=-3;g.breakTime=0
 }
 export function promote(g:Game){
  if(!g.eligible||g.league>=5)return false
  g.league++;g.eligible=false;g.round=8;restart(g);return true
+}
+export const compounds=['Soft','Medium','Hard']
+export const modes=['Conserve','Balanced','Attack']
+export function choose(g:Game,i:number){
+ if(g.pit||!Number.isInteger(i)||i<0||i>2)return
+ g.nextTire=i
+ if(g.time<0)g.rubber=i
+}
+export function requestStop(g:Game){
+ if(g.time>=0&&!g.breakTime&&!g.pit&&g.cars[9].lap<3)g.box=!g.box
 }
 export function step(g:Game){
  earn(g,income(g)*dt)
@@ -82,36 +93,53 @@ export function step(g:Game){
  if(g.time<0)return
  const tr=tracks[g.track],L=tr.length
  for(const c of order(g)){
+  const player=c.id===9
+  if(player&&g.pit>0){
+   c.prev=c.d
+   g.pit=Math.max(0,g.pit-dt)
+   if(!g.pit){
+    const clear=(lane:number)=>!g.cars.slice(0,9).some(b=>Math.abs(b.line-lane)<12&&Math.abs(b.d-c.d-Math.round((b.d-c.d)/L)*L)<8)
+    const lane=[9,-9].find(clear)
+    if(lane===undefined)g.pit=dt
+    else {c.tire=1;g.rubber=g.nextTire;g.stops++;c.line=c.target=lane;c.v=35}
+   }
+   continue
+  }
   const s=stats(g,c.id),idx=Math.floor(c.d/L*1024)&1023
   const bend=tr.curve[idx],ahead=tr.curve[(idx+Math.round(c.v*.65))&1023]
   const gap=(d:number)=>(d-c.d+L*10)%L
-  const free=(line:number)=>!g.cars.some(b=>b!==c&&Math.abs(b.line-line)<12&&Math.min(gap(b.d),L-gap(b.d))<14)
+  const free=(line:number)=>!g.cars.some(b=>b!==c&&!(b.id===9&&g.pit)&&Math.abs(b.line-line)<12&&Math.min(gap(b.d),L-gap(b.d))<14)
   let front:typeof c|undefined,space=Infinity
   for(const b of g.cars){
-   if(b===c||Math.abs(b.line-c.line)>=12)continue
+   if(b===c||(b.id===9&&g.pit)||Math.abs(b.line-c.line)>=12)continue
    const dist=gap(b.d)
    if(dist<space){space=dist;front=b}
   }
   c.draft=space<30&&bend<.2
-  let target=Math.min(s.top,s.grip*(1-.61*bend)*c.tire,s.grip*(1-.61*ahead)+s.brake*.37)
+  const mode=player?g.mode:1
+  const rubber=player?g.rubber:1
+  const grip=[1.065,1,.975][rubber]-(1-c.tire)*.018-Math.max(0,.33-c.tire)*.92
+  let target=Math.min(s.top,s.grip*(1-.61*bend)*grip,s.grip*(1-.61*ahead)+s.brake*.37)
   if((c.cool-=dt)<=0){
    c.cool=.55+random(g)*.6
    c.pace=1+(random(g)-.5)*(1-s.consistency)*.21
-   if(random(g)>s.reliability)c.pace*=.78
+   if(random(g)>1-(1-s.reliability)*[.4,1,2.4][mode])c.pace*=.78
    if(front&&space<26){
     const alt=c.line>0?-9:9
-    const chance=(s.pass+(target-front.v)*.026+s.draft)*s.skill*(1-.68*bend)*(front.id===1?.65:1)
+    const chance=[.65,1,1.45][mode]*(s.pass+(target-front.v)*.026+s.draft)*s.skill*(1-.68*bend)*(front.id===1?.65:1)
     if(free(alt)&&random(g)<chance)c.target=alt
    }else if(space>35&&free(-9))c.target=-9
   }
   const next=c.line+Math.sign(c.target-c.line)*Math.min(1.5,Math.abs(c.target-c.line))
   if(!g.cars.some(b=>b!==c&&Math.abs(next-b.line)<12&&Math.min(gap(b.d),L-gap(b.d))<7))c.line=next
-  target*=c.pace*(c.draft?1+s.draft:1)
+  target*=[.975,1,1.036][mode]*c.pace*(c.draft?1+s.draft:1)
   c.v+=Math.max(-s.brake*dt,Math.min(s.acc*dt*(c.draft?1+s.draft*4:1),target-c.v))
   if(front&&space<14&&Math.abs(c.line-front.line)<12)c.v=Math.min(c.v,front.v+Math.max(0,space-8),Math.max(0,(space-6.8)/dt))
-  c.prev=c.d;c.d+=c.v*dt;c.tire=Math.max(.98,c.tire-.000006)
+  c.prev=c.d;c.d+=c.v*dt;c.tire=Math.max(0,c.tire-c.v*dt/L*[.32,.18,.105][rubber]*[.72,1,1.58][mode])
   if(c.d>=(c.lap+1)*L){
-   c.lap++;c.last=g.time-c.cross;c.cross=g.time;c.best=Math.min(c.best||Infinity,c.last)
+   c.lap++;c.last=g.time-c.cross;c.cross=g.time;
+   if(player&&g.box&&c.lap<tr.laps){g.pit=2.2;g.box=false;c.v=0;c.draft=false}
+   c.best=Math.min(c.best||Infinity,c.last)
   }
  }
  if(g.cars.some(c=>c.lap>=tr.laps))finish(g)

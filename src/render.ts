@@ -58,7 +58,7 @@ export function renderer(canvas:HTMLCanvasElement){
   for(const car of g.cars){
    const s=(car.prev+(car.d-car.prev)*alpha)*1024/tr.length,i=Math.floor(s)&1023,f=s-Math.floor(s)
    const [x,y]=tr.p[i].map((v,j)=>v+(tr.p[(i+1)%1024][j]-v)*f)
-   const a=tr.angle[i],X=x-Math.sin(a)*car.line,Y=y+Math.cos(a)*car.line,you=car.id===9
+   const you=car.id===9,offset=you&&g.pit?34:car.line,a=tr.angle[i],X=x-Math.sin(a)*offset,Y=y+Math.cos(a)*offset
    c.save();c.translate(X,Y);c.rotate(a)
    const box=(color:string,x:number,y:number,w:number,h:number)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
    box('#10162077',-9,-4,23,12)
@@ -70,7 +70,7 @@ export function renderer(canvas:HTMLCanvasElement){
    if(you){
     const dy=Y<45?34:-22
     box(car.draft?'#00765c':'#08265a',X-22,Y+dy-12,44,20)
-    c.fillStyle='white';c.textAlign='center';c.font='bold 15px Arial';c.fillText('YOU',X,Y+dy+3)
+    c.fillStyle='white';c.textAlign='center';c.font='bold 15px Arial';c.fillText(g.pit?'PIT':'YOU',X,Y+dy+3)
     c.beginPath();c.arc(X,Y,14,0,7);c.strokeStyle='#fff';c.lineWidth=2;c.stroke()
    }
   }

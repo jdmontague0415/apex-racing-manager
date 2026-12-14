@@ -1,9 +1,14 @@
+import {requestStop,choose} from './src/engine.ts'
 import assert from 'node:assert/strict'
 import {fresh,step,quote,buy,earn,price,income,order,finish,promote,stats} from './src/engine.ts'
 import {decode,offline,repository} from './src/save.ts'
 import {cap} from './src/data.ts'
 function run(g,n){for(let j=0;j<n;j++)step(g)}
 export const cases={
+ migration(){const g=fresh();buy(g,0,1);run(g,400);const legacy={...g,version:2};for(const k of ['mode','rubber','nextTire','box','pit','stops'])delete legacy[k];assert.deepEqual(decode(JSON.stringify(legacy)),g)},
+ wear(){const a=fresh(),b=fresh();choose(a,0);choose(b,2);a.mode=2;b.mode=0;run(a,450);run(b,450);assert(a.cars[9].tire<b.cars[9].tire);assert(a.cars[9].d>b.cars[9].d)},
+ stop(){let g=fresh();run(g,150);choose(g,2);assert.equal(g.rubber,1);requestStop(g);requestStop(g);assert(!g.box);requestStop(g);for(let i=0;i<900&&!g.pit;i++)step(g);assert(g.pit);g=decode(JSON.stringify(g));let d=g.cars[9].d;run(g,40);assert.equal(g.cars[9].d,d);run(g,30);assert.equal(g.stops,1);assert.equal(g.rubber,2);assert(g.cars[9].tire>.95);assert(g.cars[9].d>d)},
+
  pricing(){assert.equal(price(0,1),48);const g=fresh();assert.equal(quote(g,0,Infinity).cost,88);assert(!buy(g,0,10));assert(buy(g,0,Infinity));assert.equal(g.cash,12);assert(!buy(g,0,1));earn(g,5000);assert(buy(g,0,10));assert.equal(g.level[0],12)},
  income(){const g=fresh();run(g,25);assert(Math.abs(g.cash-108)<.001);buy(g,8,1);assert(income(g)>8)},
  offline(){const g=fresh(),t=g.stamp;offline(g,t-5000);assert.equal(g.cash,100);offline(g,t+86400000);offline(g,t+86400000);assert.equal(g.cash,115300)},

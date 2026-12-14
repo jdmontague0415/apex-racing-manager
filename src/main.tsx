@@ -1,3 +1,4 @@
+import {choose,compounds,modes,requestStop} from './engine.ts'
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {fresh,step,order,income,revenue,quote,buy,promote,restart,dt,ranking,circuit,stats,type Game} from './engine.ts'
@@ -42,7 +43,10 @@ function loop(now:number){
  while(acc>=dt){
   acc-=dt
   const race=g.races,start=g.time<0,oldFans=g.fans
+  const servicing=g.pit
   step(g)
+  if(!servicing&&g.pit){message('In the pits · Changing tires');save()}
+  if(servicing&&!g.pit){message('Back on track · '+compounds[g.rubber]);save()}
   if(start&&g.time>=0)tone(650)
   if(g.races!==race){
    const r=g.history[0]
@@ -105,7 +109,17 @@ function App(){
  {!!g.breakTime&&!g.auto&&<button onClick={()=>{restart(g);save()}}>Next race</button>}
  {r&&<details open={!!g.breakTime}><summary>Previous finish　P{r.pos}　·　+{money(r.prize)}</summary>P10 → P{r.pos} (+{10-r.pos}) · +{r.fans} fans · {r.pts} pts · Best {lap(r.best)}</details>}</div>
  <aside><details open={innerWidth>900}><summary>Live standings</summary>{table(cars.map(c=>c.id))}</details></aside>
- <div className="quick">{shop('Quick upgrades',[0,1,8,9])}</div></div>}
+ <div className="quick"><section className="strategy">
+ <div className="row"><h2>Race strategy</h2><strong><span className={'dot t'+g.rubber}/> {compounds[g.rubber]} · {Math.round(me.tire*100)}%</strong></div>
+ <meter aria-label="Tire condition" min={0} max={1} low={.2} high={.4} optimum={1} value={me.tire}/>
+ <div className="seg">{modes.map((m,i)=><button key={m} aria-pressed={g.mode===i} className={g.mode===i?'on':''} onClick={()=>{g.mode=i;save()}}>{m}</button>)}</div>
+ <p>{['Save tires and reduce mechanical risk at a slower pace.','Standard pace, tire wear and passing risk.','Push for passes. Faster wear and more mechanical risk.'][g.mode]}</p>
+ <div className="row"><b>{g.time<0?'Starting tires':'Next set'}</b><small>{g.stops} stops · {g.box?'Stop booked':g.time<0?'Change on grid':'Also used next race'}</small></div>
+ <div className="seg">{compounds.map((m,i)=><button disabled={!!g.pit} key={m} aria-pressed={g.nextTire===i} className={g.nextTire===i?'on':''} onClick={()=>{choose(g,i);save()}}><span className={'dot t'+i}/>{m}</button>)}</div>
+ <p>{['High grip','All-round grip','Lower grip'][g.nextTire]} · ~{Math.round([32,18,10.5][g.nextTire]*[.72,1,1.58][g.mode])}% wear per lap</p>
+ {g.time>=0&&!g.breakTime&&me.lap<3&&<button className="pit" disabled={!!g.pit} onClick={()=>{requestStop(g);save()}}>{g.pit?'Servicing · '+g.pit.toFixed(1)+'s':g.box?'Cancel stop · Lap '+(me.lap+1):'Pit at lap end · 2.2s + exit'}</button>}
+ {me.lap===3&&!g.breakTime&&<b>{g.pit?'Changing tires…':'Final lap · Pit window closed'}</b>}
+ </section>{shop('Quick upgrades',[0,1,8,9])}</div></div>}
  {tab===1&&<><h1>Garage</h1><details open><summary>{g.driver} · #{g.number}</summary>{rows([['Top speed',Math.round(s.top*3.6)+' km/h'],['Acceleration',s.acc.toFixed(1)+' m/s²'],['Skill',Math.round(s.skill*100)+'%'],['Consistency',Math.round(s.consistency*100)+'%']])}</details>
  <details><summary>Customize team</summary>{(['team','driver','number','color','trim'] as const).map((k,i)=><label key={k}>{['Team','Driver','Number','Primary','Secondary'][i]}<input type={i>2?'color':i===2?'number':'text'} maxLength={20} value={g[k]} onChange={e=>{if(k==='number')g.number=Math.min(99,Math.max(0,Math.floor(+e.target.value)));else g[k]=e.target.value;save()}}/></label>)}</details>{shop('Performance',[0,1,2,3,4,5,6,7])}</>}
  {tab===2&&<><h1>Business</h1><details open><summary>{sponsors[g.league]} · Title sponsor</summary>{rows(revenue(g).map((n,i)=>[['Sponsorship','Ticket sales','Merchandise','Hospitality'][i],'$'+n.toFixed(2)+'/s']))}{rows([['Reputation',g.rep],['Lifetime earnings',money(g.earned)]])}</details>{shop('Operations',[8,9,10,11,12,13])}</>}
@@ -115,7 +129,7 @@ function App(){
  {!!g.final.length&&<details><summary>Last championship results</summary>{table(ranking(g.final),g.final)}</details>}
  <details><summary>Calendar</summary>{rows(g.scores.slice(0,8).map((_,i)=>{const t=circuit(g.league,i);return [i+1+'. '+names[t],tracks[t].length+' m × 4']}))}</details>
  <details open><summary>Career</summary>{rows([['Races',g.races],['Wins',g.wins],['Podiums',g.podiums],['Titles',g.titles]])}{rows(g.history.map(h=>[names[h.track],'P'+h.pos+' · '+h.pts+' pts']))}</details></>}
- {tab===4&&<><h1>Settings</h1><section><div className="row">Game speed {controls}</div>
+ {tab===4&&<><h1>Settings · v1.1</h1><section><div className="row">Game speed {controls}</div>
  {(['auto','sound','music','reduced','compact'] as const).map((k,i)=><label key={k}>{['Automatic racing','Sound effects','Music','Reduced motion','Compact numbers'][i]}<input type="checkbox" checked={g[k]} onChange={()=>{g[k]=!g[k];save();tone(480)}}/></label>)}
  <h2>Device save</h2><p>{status} · Autosave every 5 seconds</p>
  <button onClick={()=>{save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(g)],{type:'application/json'}));a.download='apex-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}>Export JSON</button>

@@ -1,3 +1,7 @@
+# Version 1.1
+
+Race strategy, tire wear and timed stops shipped. Save schema 3 migrates earlier saves. All 13 Node cases passed, including a mid-stop reload. Development, production and standalone Chrome smoke tests passed. Max-level cars won a seeded season in each of six leagues. Physical iPhone testing is pending.
+
 # Local release report
 
 1. Core. Fixed 25 Hz racing, interpolated canvas, grid, countdown, four laps, passive income, automated restart and device save. Verified lap and income tests.
