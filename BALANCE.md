@@ -1,3 +1,7 @@
+# Version 1.2
+
+The mixed plan won at 41m44s and took a title at 58m47s. The staff plan attempts hires every 15 seconds before mixed upgrades. It won at 33m07s and took a title at 49m01s. These are single-seed comparisons, not guaranteed times.
+
 # Version 1.1
 
 With balanced medium tires the mixed strategy reached top five at 9m44s, podium at 18m21s, a win at 41m44s and a championship at 68m39s. Performance-only reached top five at 18m22s and podium at 27m. Business-only earned $529/s after 90 minutes without a top-five result.

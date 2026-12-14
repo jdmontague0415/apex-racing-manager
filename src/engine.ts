@@ -1,13 +1,13 @@
-import {tracks,base,growth,cap,effect,fansNeeded,points,prizes} from './data.ts'
+import {staff,tracks,base,growth,cap,effect,fansNeeded,points,prizes} from './data.ts'
 export const dt=.04
 export function grid(){
  return Array.from({length:10},(_,id)=>({
- id,d:-id*8,prev:-id*8,v:0,line:id%2?9:-9,target:id%2?9:-9,cool:0,pace:1,tire:1,draft:false,lap:0,last:0,best:0,cross:0
+ id,d:0-id*8,prev:0-id*8,v:0,line:id%2?9:-9,target:id%2?9:-9,cool:0,pace:1,tire:1,draft:false,lap:0,last:0,best:0,cross:0
  }))
 }
 export type Result={pos:number,track:number,league:number,prize:number,fans:number,pts:number,best:number}
 export function fresh(){
- return {version:3,mode:1,rubber:1,nextTire:1,box:false,pit:0,stops:0,stamp:Date.now(),rate:8,cash:100,earned:0,fans:100,rep:0,level:base.map(()=>0),team:'Apex Motorsport',driver:'J. Stone',color:'#1663ff',trim:'#ffffff',number:27,
+ return {version:4,crew:staff.map(()=>0),mode:1,rubber:1,nextTire:1,box:false,pit:0,stops:0,stamp:Date.now(),rate:8,cash:100,earned:0,fans:100,rep:0,level:base.map(()=>0),team:'Apex Motorsport',driver:'J. Stone',color:'#1663ff',trim:'#ffffff',number:27,
  speed:1,auto:true,music:false,sound:false,reduced:false,compact:true,
  league:0,track:0,season:1,round:0,scores:grid().map(()=>0),final:[] as number[],eligible:false,wins:0,podiums:0,titles:0,races:0,history:[] as Result[],
  seed:7348,cars:grid(),time:-3,breakTime:0}
@@ -30,11 +30,25 @@ export function buy(g:Game,i:number,q:number){
  if(ok){g.cash-=cost;g.level[i]+=n}
  return ok
 }
+export function contract(g:Game,i:number){
+ const rank=g.crew[i],business=i%2===1
+ const invested=(business?g.level.slice(8):g.level.slice(0,8)).reduce((a,b)=>a+b,0)
+ const required=[0,0,6,5,20,15][i]+[0,12,30,55,90][Math.min(4,rank)]
+ const fee=staff[i].fee*5**rank
+ return {rank,fee,invested,required,business,ok:rank<5&&invested>=required&&g.cash>=fee}
+}
+export function hire(g:Game,i:number){
+ if(!Number.isInteger(i)||!staff[i])return false
+ const c=contract(g,i)
+ if(!c.ok)return false
+ g.cash-=c.fee;g.crew[i]++;return true
+}
+const bonus=(g:Game,i:number)=>1+g.crew[i]*staff[i].pct/100
 export function revenue(g:Game){
  const e=(i:number)=>effect(i,g.level[i])
  const seats=Math.min(e(9),Math.floor(g.fans*(.7+Math.min(.3,g.rep/500))))
  const factor=(1+e(13))*(1+g.league*.7)
- return [(6+Math.log2(g.fans/100)+Math.sqrt(g.rep)*.25+g.wins*.01)*(1+e(8)),seats*.04,g.fans*e(10),seats*.04*e(12)].map(x=>x*factor)
+ return [(6+Math.log2(g.fans/100)+Math.sqrt(g.rep)*.25+g.wins*.01)*(1+e(8))*bonus(g,1),seats*.04*bonus(g,5),g.fans*e(10)*bonus(g,5),seats*.04*e(12)].map(x=>x*factor)
 }
 export const income=(g:Game)=>revenue(g).reduce((a,b)=>a+b)
 export function earn(g:Game,n:number){g.cash+=n;g.earned+=n}
@@ -42,14 +56,14 @@ function random(g:Game){g.seed=(Math.imul(g.seed,1664525)+1013904223)>>>0;return
 export function stats(g:Game,id:number){
  const you=id===9,e=(i:number)=>effect(i,g.level[i]),skill=you?.82+e(6)*.2:.97-id*.018
  const f=you?1:1.018+(8-id)*.021+g.league*.035
- return {top:69*(you?1+e(2):f+(id%3-1)*.026),grip:69*(you?1+e(4):f-(id%3-1)*.026),
- acc:14*(you?1+e(3):f),brake:21*(you?1+e(5):f),skill,consistency:you?.7+e(6)*.35:id===2?.97:id===3?.5:.8,
- pass:you?.34+e(0):id===3?.56:.33,draft:you?.045+e(1):.06,reliability:you?.98+e(7)*.02:.994}
+ return {top:69*(you?1+e(2):f+(id%3-1)*.026),grip:69*(you?(1+e(4))*bonus(g,4):f-(id%3-1)*.026),
+ acc:14*(you?(1+e(3))*bonus(g,0):f),brake:21*(you?1+e(5):f),skill,consistency:you?.7+e(6)*.35:id===2?.97:id===3?.5:.8,
+ pass:you?(.34+e(0))*bonus(g,2):id===3?.56:.33,draft:you?.045+e(1):.06,reliability:you?.98+e(7)*.02:.994}
 }
 export function finish(g:Game){
  const cars=order(g),pos=cars.findIndex(c=>c.id===9)
  cars.forEach((c,i)=>g.scores[c.id]+=points[i])
- const prize=prizes[pos]*2**g.league,fans=Math.round((10+(9-pos)*4)*(1+effect(11,g.level[11])))
+ const prize=prizes[pos]*2**g.league,fans=Math.round((10+(9-pos)*4)*bonus(g,3)*(1+effect(11,g.level[11])))
  g.history.unshift({pos:pos+1,prize,fans,pts:points[pos],best:g.cars[9].best,track:g.track,league:g.league})
  g.history.length=Math.min(100,g.history.length)
  g.races++;g.round++;g.fans+=fans;g.rep+=10-pos;earn(g,prize)
@@ -66,7 +80,7 @@ export function finish(g:Game){
 export const circuit=(league:number,round:number)=>Math.max(0,league-[0,1,0,2,0,1,0,0][round])
 export function restart(g:Game){
  if(g.round===8){g.season++;g.round=0;g.scores.fill(0)}
- g.rubber=g.nextTire;g.box=false;g.pit=0;g.stops=0
+ g.mode=1;g.rubber=g.nextTire=1;g.box=false;g.pit=0;g.stops=0
  g.track=circuit(g.league,g.round);g.cars=grid();g.time=-3;g.breakTime=0
 }
 export function promote(g:Game){
@@ -74,14 +88,13 @@ export function promote(g:Game){
  g.league++;g.eligible=false;g.round=8;restart(g);return true
 }
 export const compounds=['Soft','Medium','Hard']
-export const modes=['Conserve','Balanced','Attack']
-export function choose(g:Game,i:number){
- if(g.pit||!Number.isInteger(i)||i<0||i>2)return
- g.nextTire=i
- if(g.time<0)g.rubber=i
-}
-export function requestStop(g:Game){
- if(g.time>=0&&!g.breakTime&&!g.pit&&g.cars[9].lap<3)g.box=!g.box
+// The crew plans a no-stop medium stint and uses spare grip late in the race.
+export function manageRace(g:Game){
+ const car=g.cars[9]
+ const remaining=tracks[g.track].laps-Math.max(0,car.d/tracks[g.track].length)
+ g.mode=car.tire<.18?0:remaining<.65&&car.tire>.25+remaining*.29?2:1
+ g.nextTire=1
+ g.box=!g.pit&&car.tire<.19&&remaining>1.3
 }
 export function step(g:Game){
  earn(g,income(g)*dt)
@@ -91,6 +104,7 @@ export function step(g:Game){
  }
  g.time+=dt
  if(g.time<0)return
+ manageRace(g)
  const tr=tracks[g.track],L=tr.length
  for(const c of order(g)){
   const player=c.id===9

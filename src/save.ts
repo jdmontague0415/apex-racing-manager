@@ -8,6 +8,7 @@ export function decode(raw:string):Game{
  if(g.version===2){
   Object.assign(g,{version:3,mode:1,rubber:1,nextTire:1,box:false,pit:0,stops:0})
  }
+ if(g.version===3)Object.assign(g,{version:4,crew:fresh().crew,box:false,mode:1,nextTire:1})
  function check(a:any,b:any):boolean{
   if(typeof a!==typeof b||a===null)return false
   if(typeof b==='number')return Number.isFinite(a)&&Math.abs(a)<1e16
@@ -17,7 +18,7 @@ export function decode(raw:string):Game{
   return true
  }
  const valid=(n:number,max:number)=>Number.isInteger(n)&&n>=0&&n<=max
- if(!check(g,fresh())||g.version!==3||![g.mode,g.rubber,g.nextTire].every(n=>valid(n,2))||g.pit<0||g.pit>2.2||!valid(g.stops,3)||!valid(g.track,5)||!valid(g.league,5)||!valid(g.round,8)||!valid(g.speed,2)||
+ if(!check(g,fresh())||g.version!==4||!g.crew.every((n:number)=>valid(n,5))||![g.mode,g.rubber,g.nextTire].every(n=>valid(n,2))||g.pit<0||g.pit>2.2||!valid(g.stops,3)||!valid(g.track,5)||!valid(g.league,5)||!valid(g.round,8)||!valid(g.speed,2)||
  g.cash<0||g.fans<100||g.rep<0||g.rate<0||g.wins<0||g.breakTime<0||g.round===8&&!g.breakTime||
  !g.level.every((n:number,i:number)=>valid(n,cap(i,g.league)))||
  !g.cars.every((c:any,i:number)=>c.id===i&&c.v>=0&&c.tire>=0&&c.tire<=1&&valid(c.lap,4)&&Math.abs(c.line)<=10)||

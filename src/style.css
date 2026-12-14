@@ -6,7 +6,8 @@
 
 
 
-.strategy{margin:0 0 18px;padding:15px;border:1px solid #dce4ef;border-radius:15px;background:white}
-.strategy h2{margin:0}.strategy .seg{margin-top:9px}.strategy .seg button{flex:1;min-height:38px}.strategy p{font-size:13px;margin:7px 0 12px}
-.strategy meter{display:block;width:100%;height:12px;margin-top:6px}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid;vertical-align:-1px;margin-right:5px}.t0{border-color:#ed3745}.t1{border-color:#ecac09}.t2{border-color:#75869e}.pit{width:100%}
-@media(max-width:540px){.strategy{padding:12px;font-size:13px}.strategy .seg button{padding:6px 3px}.strategy p{font-size:12px}}
+
+.departments{margin:0 0 12px}.departments button{flex:1;min-height:38px;padding:6px}.staff progress{width:100%;height:6px;margin:6px 0 14px;accent-color:#1663eb}.staff p b{display:block}.staff .row{flex-wrap:wrap}.staff article{min-width:0}.staff small{white-space:normal}.staff button{padding-inline:4px}
+
+article .yield{white-space:normal;color:#067052;margin:-3px 0 9px;font-size:11px}
+

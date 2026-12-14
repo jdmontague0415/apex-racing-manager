@@ -47,3 +47,13 @@ export const tracks=paths.map((path,id)=>{
 
 
 
+
+// Each hire is a permanent contract. Promotions require department investment.
+export const staff=[
+ {name:'Race engineer',bonus:'Acceleration',pct:4,fee:150},
+ {name:'Commercial lead',bonus:'Sponsor income',pct:12,fee:250},
+ {name:'Driver coach',bonus:'Passing chance',pct:6,fee:450},
+ {name:'Fan coordinator',bonus:'Fans per race',pct:15,fee:600},
+ {name:'Aero specialist',bonus:'Corner speed',pct:1.5,fee:1800},
+ {name:'Sales director',bonus:'Tickets & merchandise',pct:20,fee:2400}
+]

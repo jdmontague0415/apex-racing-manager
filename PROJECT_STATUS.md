@@ -1,3 +1,7 @@
+# Version 1.2
+
+Management dashboard, six staff careers, payback estimates and unattended races. Schema 4 preserves earlier careers, resets manual strategy choices and initializes new staff positions.
+
 # Version 1.1
 
 Race strategy, tire wear and timed stops shipped. Save schema 3 migrates earlier saves. All 13 Node cases passed, including a mid-stop reload. Development, production and standalone Chrome smoke tests passed. Max-level cars won a seeded season in each of six leagues. Physical iPhone testing is pending.

@@ -1,4 +1,5 @@
-import {choose,compounds,modes,requestStop} from './engine.ts'
+import {compounds,hire,contract} from './engine.ts'
+import {staff} from './data.ts'
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {fresh,step,order,income,revenue,quote,buy,promote,restart,dt,ranking,circuit,stats,type Game} from './engine.ts'
@@ -81,6 +82,21 @@ function Canvas(){
 const icons=['M5 22V3Q10 0 14 3T22 3V14Q18 17 14 14T5 14','M3 21V8L12 3L21 8V21H3M7 21V11H17V21M7 15H17','M3 21H22M6 17V12M12 17V7M18 17V3','M7 3H17V9C17 18 7 18 7 9ZM7 5H3Q3 12 8 12M17 5H21Q21 12 16 12M12 16V21M7 21H17','M3 6H21M3 12H21M3 18H21M7 4V8M17 10V14M10 16V20','M3 16L11 8L19 16M3 10L11 2L19 10','M2 6H14Q22 6 19 2M2 12H20M2 18H14Q22 18 19 22','M4 6H20V20H4ZM8 6V3H16V6M4 12H20M12 11V14','M2 20H22V5H16V10H10V15H2Z']
 function Icon({i}:{i:number}){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={icons[i]}/></svg>}
 function App(){
+ const [dept,setDept]=useState(0)
+ function team(){
+  return <section><div className="row"><h2>Team staff</h2><b>{g.crew.filter(Boolean).length} / 6 hired</b></div>
+  <small>Permanent bonuses · One-time fees · No salaries</small>
+  <div className="shop staff">{staff.map((role,i)=>{
+   const {fee,required,rank,invested,business,ok}=contract(g,i)
+   return <article key={i}>
+   <div className="row"><strong>{role.name}</strong><small>{rank?('Lv '+rank):'Open'}</small></div>
+   <p>{role.bonus}<b> +{rank*role.pct}%{rank<5?' → +'+(rank+1)*role.pct+'%':''}</b></p>
+   <small>{rank===5?'Fully trained':!required?'Available to hire':(business?'Business':'Car')+' levels · '+Math.min(invested,required)+' / '+required}</small>
+   <progress value={required?Math.min(invested,required):1} max={required||1}/>
+   <button disabled={!ok} onClick={()=>{if(hire(g,i)){tone(720);message(role.name+' · Level '+g.crew[i]);save()}}}>{rank===5?'Max level':(rank?'Promote':'Hire')+' · '+money(fee)}</button>
+   </article>
+  })}</div></section>
+ }
  const [tab,T]=useState(0),[q,Q]=useState(1),[,update]=useState(0)
  refresh=()=>update(x=>x+1)
  const me=g.cars[9],tr=tracks[g.track],cars=order(g),pos=position(),lead=cars[0],r=g.history[0],s=stats(g,9)
@@ -90,9 +106,13 @@ function App(){
  return <section><div className="row"><h2>{title}</h2><div className="seg">{[1,10,Infinity].map(n=><button key={n} className={q===n?'on':''} onClick={()=>Q(n)}>{n===Infinity?'Max':'×'+n}</button>)}</div></div>
  <div className="shop">{ids.map(i=>{
  const {ok,cost,n}=quote(g,i,q),lv=g.level[i],max=cap(i,g.league),locked=g.fans<fansNeeded[i]
+ const preview=g.level.slice()
+ preview[i]=Math.min(max,lv+Math.max(n,1))
+ const delta=i>=8?income({...g,level:preview})-income(g):0
  const value=(a:number)=>i===9?effect(i,a):i===10?'$'+effect(i,a).toFixed(3):'+'+(effect(i,a)*100).toFixed(1)+'%'
  return <article key={i}><div className="row"><i className={i>=8?'green':''}><Icon i={i<2?5+i:i===9?8:i>=8?7:1}/></i><strong>{parts[i]}</strong><small>Lv {lv}</small></div>
  <p>{effects[i]} <b>{value(lv)}{lv<max?' → '+value(Math.min(max,lv+Math.max(n,1))):''}</b></p>
+ {i>=8&&i!==11&&lv<max&&!locked&&<small className="yield">{delta>.0001?'+$'+delta.toFixed(2)+'/s · '+Math.ceil((cost||quote(g,i,1).cost)/delta)+'s payback':'Needs more fans or seats'}</small>}
  <button disabled={!ok} onClick={()=>{if(buy(g,i,q)){tone(780);message(parts[i]+' · Level '+g.level[i]);save()}}}>{locked?fansNeeded[i]+' fans required':lv===max?'Level cap':n<q&&q===10?'Select ×1 or Max':'Buy '+(n||1)+'  ·  '+money(cost||quote(g,i,1).cost)}</button></article>
  })}</div></section>}
  function rows(data:(string|number)[][]){return data.map(([k,v],j)=><div key={j} className="line"><span>{k}</span><b>{v}</b></div>)}
@@ -109,18 +129,9 @@ function App(){
  {!!g.breakTime&&!g.auto&&<button onClick={()=>{restart(g);save()}}>Next race</button>}
  {r&&<details open={!!g.breakTime}><summary>Previous finish　P{r.pos}　·　+{money(r.prize)}</summary>P10 → P{r.pos} (+{10-r.pos}) · +{r.fans} fans · {r.pts} pts · Best {lap(r.best)}</details>}</div>
  <aside><details open={innerWidth>900}><summary>Live standings</summary>{table(cars.map(c=>c.id))}</details></aside>
- <div className="quick"><section className="strategy">
- <div className="row"><h2>Race strategy</h2><strong><span className={'dot t'+g.rubber}/> {compounds[g.rubber]} · {Math.round(me.tire*100)}%</strong></div>
- <meter aria-label="Tire condition" min={0} max={1} low={.2} high={.4} optimum={1} value={me.tire}/>
- <div className="seg">{modes.map((m,i)=><button key={m} aria-pressed={g.mode===i} className={g.mode===i?'on':''} onClick={()=>{g.mode=i;save()}}>{m}</button>)}</div>
- <p>{['Save tires and reduce mechanical risk at a slower pace.','Standard pace, tire wear and passing risk.','Push for passes. Faster wear and more mechanical risk.'][g.mode]}</p>
- <div className="row"><b>{g.time<0?'Starting tires':'Next set'}</b><small>{g.stops} stops · {g.box?'Stop booked':g.time<0?'Change on grid':'Also used next race'}</small></div>
- <div className="seg">{compounds.map((m,i)=><button disabled={!!g.pit} key={m} aria-pressed={g.nextTire===i} className={g.nextTire===i?'on':''} onClick={()=>{choose(g,i);save()}}><span className={'dot t'+i}/>{m}</button>)}</div>
- <p>{['High grip','All-round grip','Lower grip'][g.nextTire]} · ~{Math.round([32,18,10.5][g.nextTire]*[.72,1,1.58][g.mode])}% wear per lap</p>
- {g.time>=0&&!g.breakTime&&me.lap<3&&<button className="pit" disabled={!!g.pit} onClick={()=>{requestStop(g);save()}}>{g.pit?'Servicing · '+g.pit.toFixed(1)+'s':g.box?'Cancel stop · Lap '+(me.lap+1):'Pit at lap end · 2.2s + exit'}</button>}
- {me.lap===3&&!g.breakTime&&<b>{g.pit?'Changing tires…':'Final lap · Pit window closed'}</b>}
- </section>{shop('Quick upgrades',[0,1,8,9])}</div></div>}
- {tab===1&&<><h1>Garage</h1><details open><summary>{g.driver} · #{g.number}</summary>{rows([['Top speed',Math.round(s.top*3.6)+' km/h'],['Acceleration',s.acc.toFixed(1)+' m/s²'],['Skill',Math.round(s.skill*100)+'%'],['Consistency',Math.round(s.consistency*100)+'%']])}</details>
+ <div className="quick"><div className="seg departments">{['Quick','Car','Team','Income'].map((title,i)=><button key={title} aria-pressed={dept===i} className={dept===i?'on':''} onClick={()=>{setDept(i);Q(1)}}>{title}</button>)}</div>
+ {dept===0?shop('Quick upgrades',[0,1,8,9]):dept===1?shop('Car development',[0,1,2,3,4,5,6,7]):dept===2?team():shop('Operations',[8,9,10,11,12,13])}</div></div>}
+ {tab===1&&<><h1>Garage</h1><details><summary>Team staff · {g.crew.filter(Boolean).length} / 6 hired</summary>{team()}</details><details open><summary>{g.driver} · #{g.number}</summary>{rows([['Top speed',Math.round(s.top*3.6)+' km/h'],['Acceleration',s.acc.toFixed(1)+' m/s²'],['Skill',Math.round(s.skill*100)+'%'],['Consistency',Math.round(s.consistency*100)+'%']])}</details>
  <details><summary>Customize team</summary>{(['team','driver','number','color','trim'] as const).map((k,i)=><label key={k}>{['Team','Driver','Number','Primary','Secondary'][i]}<input type={i>2?'color':i===2?'number':'text'} maxLength={20} value={g[k]} onChange={e=>{if(k==='number')g.number=Math.min(99,Math.max(0,Math.floor(+e.target.value)));else g[k]=e.target.value;save()}}/></label>)}</details>{shop('Performance',[0,1,2,3,4,5,6,7])}</>}
  {tab===2&&<><h1>Business</h1><details open><summary>{sponsors[g.league]} · Title sponsor</summary>{rows(revenue(g).map((n,i)=>[['Sponsorship','Ticket sales','Merchandise','Hospitality'][i],'$'+n.toFixed(2)+'/s']))}{rows([['Reputation',g.rep],['Lifetime earnings',money(g.earned)]])}</details>{shop('Operations',[8,9,10,11,12,13])}</>}
  {tab===3&&<><h1>{leagues[g.league]} · Season {g.season}</h1>
@@ -129,7 +140,7 @@ function App(){
  {!!g.final.length&&<details><summary>Last championship results</summary>{table(ranking(g.final),g.final)}</details>}
  <details><summary>Calendar</summary>{rows(g.scores.slice(0,8).map((_,i)=>{const t=circuit(g.league,i);return [i+1+'. '+names[t],tracks[t].length+' m × 4']}))}</details>
  <details open><summary>Career</summary>{rows([['Races',g.races],['Wins',g.wins],['Podiums',g.podiums],['Titles',g.titles]])}{rows(g.history.map(h=>[names[h.track],'P'+h.pos+' · '+h.pts+' pts']))}</details></>}
- {tab===4&&<><h1>Settings · v1.1</h1><section><div className="row">Game speed {controls}</div>
+ {tab===4&&<><h1>Settings · v1.2</h1><section><div className="row">Game speed {controls}</div>
  {(['auto','sound','music','reduced','compact'] as const).map((k,i)=><label key={k}>{['Automatic racing','Sound effects','Music','Reduced motion','Compact numbers'][i]}<input type="checkbox" checked={g[k]} onChange={()=>{g[k]=!g[k];save();tone(480)}}/></label>)}
  <h2>Device save</h2><p>{status} · Autosave every 5 seconds</p>
  <button onClick={()=>{save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(g)],{type:'application/json'}));a.download='apex-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}>Export JSON</button>

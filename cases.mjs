@@ -1,4 +1,4 @@
-import {requestStop,choose} from './src/engine.ts'
+import {hire,contract,manageRace} from './src/engine.ts'
 import assert from 'node:assert/strict'
 import {fresh,step,quote,buy,earn,price,income,order,finish,promote,stats} from './src/engine.ts'
 import {decode,offline,repository} from './src/save.ts'
@@ -6,9 +6,9 @@ import {cap} from './src/data.ts'
 function run(g,n){for(let j=0;j<n;j++)step(g)}
 export const cases={
  migration(){const g=fresh();buy(g,0,1);run(g,400);const legacy={...g,version:2};for(const k of ['mode','rubber','nextTire','box','pit','stops'])delete legacy[k];assert.deepEqual(decode(JSON.stringify(legacy)),g)},
- wear(){const a=fresh(),b=fresh();choose(a,0);choose(b,2);a.mode=2;b.mode=0;run(a,450);run(b,450);assert(a.cars[9].tire<b.cars[9].tire);assert(a.cars[9].d>b.cars[9].d)},
- stop(){let g=fresh();run(g,150);choose(g,2);assert.equal(g.rubber,1);requestStop(g);requestStop(g);assert(!g.box);requestStop(g);for(let i=0;i<900&&!g.pit;i++)step(g);assert(g.pit);g=decode(JSON.stringify(g));let d=g.cars[9].d;run(g,40);assert.equal(g.cars[9].d,d);run(g,30);assert.equal(g.stops,1);assert.equal(g.rubber,2);assert(g.cars[9].tire>.95);assert(g.cars[9].d>d)},
-
+ staff(){const g=fresh();assert(!hire(g,0));g.cash=1e6;assert(!hire(g,2));const before=stats(g,9);assert(hire(g,0));assert.equal(g.cash,999850);assert(stats(g,9).acc>before.acc);assert(!hire(g,0));g.level[0]=12;assert(hire(g,0));assert(hire(g,1));assert(income(g)>8);assert.deepEqual(decode(JSON.stringify(g)),g)},
+ oldSave(){const g=fresh();run(g,500);const legacy={...g,version:3,crew:undefined,mode:2,nextTire:0,box:true};assert.deepEqual(decode(JSON.stringify(legacy)),g)},
+ automatic(){const g=fresh();g.time=10;g.cars[9].tire=.12;g.cars[9].d=999;g.cars[9].v=55;step(g);assert(g.pit);run(g,80);assert.equal(g.stops,1);assert(g.cars[9].tire>.9);g.cars[9].d=3800;manageRace(g);assert.equal(g.mode,2)},
  pricing(){assert.equal(price(0,1),48);const g=fresh();assert.equal(quote(g,0,Infinity).cost,88);assert(!buy(g,0,10));assert(buy(g,0,Infinity));assert.equal(g.cash,12);assert(!buy(g,0,1));earn(g,5000);assert(buy(g,0,10));assert.equal(g.level[0],12)},
  income(){const g=fresh();run(g,25);assert(Math.abs(g.cash-108)<.001);buy(g,8,1);assert(income(g)>8)},
  offline(){const g=fresh(),t=g.stamp;offline(g,t-5000);assert.equal(g.cash,100);offline(g,t+86400000);offline(g,t+86400000);assert.equal(g.cash,115300)},
