@@ -1,5 +1,5 @@
-import {fresh,income,earn,type Game} from './engine.ts'
-import {cap} from './data.ts'
+import {calendar,fresh,income,earn,type Game} from './engine.ts'
+import {cap,tracks} from './data.ts'
 export interface StoragePort {getItem(key:string):string|null;setItem(key:string,value:string):void}
 const key='apex-manager:slot1'
 export function decode(raw:string):Game{
@@ -9,6 +9,13 @@ export function decode(raw:string):Game{
   Object.assign(g,{version:3,mode:1,rubber:1,nextTire:1,box:false,pit:0,stops:0})
  }
  if(g.version===3)Object.assign(g,{version:4,crew:fresh().crew,box:false,mode:1,nextTire:1})
+ if(g.version===4){
+  const used=g.history.slice(0,g.round).reverse().map((h:any)=>h.track)
+  if(!g.breakTime)used.push(g.track)
+  const rest=calendar(g.season,g.league).filter(id=>!used.includes(id))
+  g.schedule=used.concat(rest).slice(0,8)
+  g.version=5
+ }
  function check(a:any,b:any):boolean{
   if(typeof a!==typeof b||a===null)return false
   if(typeof b==='number')return Number.isFinite(a)&&Math.abs(a)<1e16
@@ -18,12 +25,12 @@ export function decode(raw:string):Game{
   return true
  }
  const valid=(n:number,max:number)=>Number.isInteger(n)&&n>=0&&n<=max
- if(!check(g,fresh())||g.version!==4||!g.crew.every((n:number)=>valid(n,5))||![g.mode,g.rubber,g.nextTire].every(n=>valid(n,2))||g.pit<0||g.pit>2.2||!valid(g.stops,3)||!valid(g.track,5)||!valid(g.league,5)||!valid(g.round,8)||!valid(g.speed,2)||
+ if(!check(g,fresh())||g.version!==5||!valid(g.season,1e10)||g.season<1||!g.schedule.every((n:number)=>valid(n,tracks.length-1))||g.schedule[g.round-(g.breakTime?1:0)]!==g.track||!g.crew.every((n:number)=>valid(n,5))||![g.mode,g.rubber,g.nextTire].every(n=>valid(n,2))||g.pit<0||g.pit>2.2||!valid(g.stops,3)||!valid(g.track,tracks.length-1)||!valid(g.league,5)||!valid(g.round,8)||!valid(g.speed,2)||
  g.cash<0||g.fans<100||g.rep<0||g.rate<0||g.wins<0||g.breakTime<0||g.round===8&&!g.breakTime||
  !g.level.every((n:number,i:number)=>valid(n,cap(i,g.league)))||
  !g.cars.every((c:any,i:number)=>c.id===i&&c.v>=0&&c.tire>=0&&c.tire<=1&&valid(c.lap,4)&&Math.abs(c.line)<=10)||
  ![0,10].includes(g.final.length)||!g.final.every((n:number)=>valid(n,200))||
- g.history.length>100||!g.history.every((h:any)=>check(h,{pos:1,track:0,league:0,prize:0,fans:0,pts:0,best:0})&&valid(h.track,5))||
+ g.history.length>100||!g.history.every((h:any)=>check(h,{pos:1,track:0,league:0,prize:0,fans:0,pts:0,best:0})&&valid(h.track,tracks.length-1))||
  ![g.color,g.trim].every(x=>/^#[a-f0-9]{6}$/i.test(x)))throw Error('Invalid save')
  return g
 }

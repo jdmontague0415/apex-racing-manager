@@ -11,3 +11,7 @@
 
 article .yield{white-space:normal;color:#067052;margin:-3px 0 9px;font-size:11px}
 
+
+.tour{width:100%;display:flex;align-items:center;gap:12px;margin-top:9px;background:white;color:#12203a;text-align:left;padding:9px 14px;border:1px solid #dce4ef}
+.mapicon{width:60px;flex:none;color:#2163dc}.tour span:last-child{margin-left:auto;color:#175bce;font-size:12px;white-space:nowrap}.tour small{font:bold 10px Arial;letter-spacing:1px;margin:0 0 3px}.event span{flex:1;font-weight:bold}.event small{font-weight:400}.event>b:last-child{min-width:30px;text-align:right}.event{gap:12px}
+@media(max-width:540px){.tour,.event{gap:7px;font-size:12px}.tour{padding:8px 9px}.mapicon{width:45px}.event small{font-size:10px}.race h1{font-size:17px}.race>.row>div:first-child{min-width:0}.race>.row>.seg{flex:none}}

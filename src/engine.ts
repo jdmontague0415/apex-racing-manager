@@ -7,9 +7,9 @@ export function grid(){
 }
 export type Result={pos:number,track:number,league:number,prize:number,fans:number,pts:number,best:number}
 export function fresh(){
- return {version:4,crew:staff.map(()=>0),mode:1,rubber:1,nextTire:1,box:false,pit:0,stops:0,stamp:Date.now(),rate:8,cash:100,earned:0,fans:100,rep:0,level:base.map(()=>0),team:'Apex Motorsport',driver:'J. Stone',color:'#1663ff',trim:'#ffffff',number:27,
+ return {version:5,schedule:calendar(1,0),crew:staff.map(()=>0),mode:1,rubber:1,nextTire:1,box:false,pit:0,stops:0,stamp:Date.now(),rate:8,cash:100,earned:0,fans:100,rep:0,level:base.map(()=>0),team:'Apex Motorsport',driver:'J. Stone',color:'#1663ff',trim:'#ffffff',number:27,
  speed:1,auto:true,music:false,sound:false,reduced:false,compact:true,
- league:0,track:0,season:1,round:0,scores:grid().map(()=>0),final:[] as number[],eligible:false,wins:0,podiums:0,titles:0,races:0,history:[] as Result[],
+ league:0,track:calendar(1,0)[0],season:1,round:0,scores:grid().map(()=>0),final:[] as number[],eligible:false,wins:0,podiums:0,titles:0,races:0,history:[] as Result[],
  seed:7348,cars:grid(),time:-3,breakTime:0}
 }
 export type Game=ReturnType<typeof fresh>
@@ -77,11 +77,24 @@ export function finish(g:Game){
  }
  g.breakTime=6
 }
-export const circuit=(league:number,round:number)=>Math.max(0,league-[0,1,0,2,0,1,0,0][round])
+// Alternate fast and technical rounds. Avoid repeating a venue across seasons.
+export function calendar(season:number,league:number,last=-1){
+ const fast=[1,4,6,5],technical=[2,7,8,3]
+ const rounds=Array.from({length:8},(_,i)=>{
+  const shift=season-1+league
+  return i%2?technical[(Math.floor(i/2)+shift*3)%4]:fast[(Math.floor(i/2)+shift)%4]
+ })
+ if(rounds[0]===last)[rounds[0],rounds[2]]=[rounds[2],rounds[0]]
+ return rounds
+}
+export function upcoming(g:Game){
+ const index=g.round+(g.breakTime?0:1)
+ return index<8?g.schedule[index]:calendar(g.season+1,g.league,g.track)[0]
+}
 export function restart(g:Game){
- if(g.round===8){g.season++;g.round=0;g.scores.fill(0)}
+ if(g.round===8){g.season++;g.schedule=calendar(g.season,g.league,g.track);g.round=0;g.scores.fill(0)}
  g.mode=1;g.rubber=g.nextTire=1;g.box=false;g.pit=0;g.stops=0
- g.track=circuit(g.league,g.round);g.cars=grid();g.time=-3;g.breakTime=0
+ g.track=g.schedule[g.round];g.cars=grid();g.time=-3;g.breakTime=0
 }
 export function promote(g:Game){
  if(!g.eligible||g.league>=5)return false

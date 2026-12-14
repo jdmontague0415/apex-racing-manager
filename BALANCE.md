@@ -1,3 +1,7 @@
+# Version 1.3
+
+On the eight-circuit calendar the mixed plan won at 37m11s and secured a title at 67m29s. With staffing the first win came at 32m18s and title at 53m56s. Four-lap races take about 87 to 101 seconds at the start.
+
 # Version 1.2
 
 The mixed plan won at 41m44s and took a title at 58m47s. The staff plan attempts hires every 15 seconds before mixed upgrades. It won at 33m07s and took a title at 49m01s. These are single-seed comparisons, not guaranteed times.

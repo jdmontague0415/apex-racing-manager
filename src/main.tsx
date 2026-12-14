@@ -1,8 +1,8 @@
 import {compounds,hire,contract} from './engine.ts'
-import {staff} from './data.ts'
+import {character,staff} from './data.ts'
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {fresh,step,order,income,revenue,quote,buy,promote,restart,dt,ranking,circuit,stats,type Game} from './engine.ts'
+import {fresh,step,order,income,revenue,quote,buy,promote,restart,dt,ranking,upcoming,stats,type Game} from './engine.ts'
 import {tracks,names,effect,effects,leagues,rivals,parts,fansNeeded,sponsors,cap} from './data.ts'
 import {repository,decode,offline} from './save.ts'
 import {renderer} from './render.ts'
@@ -81,6 +81,10 @@ function Canvas(){
 }
 const icons=['M5 22V3Q10 0 14 3T22 3V14Q18 17 14 14T5 14','M3 21V8L12 3L21 8V21H3M7 21V11H17V21M7 15H17','M3 21H22M6 17V12M12 17V7M18 17V3','M7 3H17V9C17 18 7 18 7 9ZM7 5H3Q3 12 8 12M17 5H21Q21 12 16 12M12 16V21M7 21H17','M3 6H21M3 12H21M3 18H21M7 4V8M17 10V14M10 16V20','M3 16L11 8L19 16M3 10L11 2L19 10','M2 6H14Q22 6 19 2M2 12H20M2 18H14Q22 18 19 22','M4 6H20V20H4ZM8 6V3H16V6M4 12H20M12 11V14','M2 20H22V5H16V10H10V15H2Z']
 function Icon({i}:{i:number}){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={icons[i]}/></svg>}
+const outlines=tracks.map(t=>t.p.filter((_,i)=>i%5===0).map(p=>p.join(',')).join(' '))
+function MapIcon({id}:{id:number}){
+ return <svg className="mapicon" viewBox="0 0 800 420" aria-hidden="true"><polygon points={outlines[id]} fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="33"/></svg>
+}
 function App(){
  const [dept,setDept]=useState(0)
  function team(){
@@ -99,6 +103,7 @@ function App(){
  }
  const [tab,T]=useState(0),[q,Q]=useState(1),[,update]=useState(0)
  refresh=()=>update(x=>x+1)
+ const next=upcoming(g)
  const me=g.cars[9],tr=tracks[g.track],cars=order(g),pos=position(),lead=cars[0],r=g.history[0],s=stats(g,9)
  const gap=(d:number)=>g.time<1?Math.round(d)+' m':'+'+(d/Math.max(1,lead.v)).toFixed(2)+'s'
  const controls=<div className="seg">{[0,1,2].map(i=><button key={i} aria-label={i?i+'× speed':'Pause'} className={i===g.speed?'on':''} onClick={()=>{g.speed=i;save()}}>{i?i+'×':'Ⅱ'}</button>)}</div>
@@ -126,6 +131,7 @@ function App(){
  <div className="screen"><div className="hud">{[['Position','P'+pos],['Lap',Math.min(tr.laps,me.lap+1)+' / '+tr.laps],['Speed',Math.round(me.v*3.6)+' km/h'],['Est. left',g.breakTime?'0s':g.time>4?Math.ceil((tr.laps*tr.length-lead.d)*g.time/lead.d)+'s':'—']].map(([a,b])=><div key={a}><small>{a}</small><strong>{b}</strong></div>)}</div>
  <div className="track"><Canvas/>{(g.time<0||g.breakTime>0||!g.speed)&&<div className="flag">{!g.speed?'Paused':g.time<0?'Lights out in '+Math.ceil(-g.time):'🏁  P'+pos+(g.auto?' · Next in '+Math.ceil(g.breakTime)+'s':' · Finished')}</div>}</div>
  <div className="strip"><span>{me.draft?'↝ Drafting':'Gap ahead '+(pos>1?gap(cars[pos-2].d-me.d):'—')}</span><span>Last {lap(me.last)}</span><span>Best {lap(me.best)}</span></div></div>
+ <button className="tour" onClick={()=>go(3)}><MapIcon id={next}/><span><small>{g.round+(g.breakTime?0:1)===8?'NEXT SEASON':'UP NEXT'}</small>{names[next]}</span><span>Calendar ›</span></button>
  {!!g.breakTime&&!g.auto&&<button onClick={()=>{restart(g);save()}}>Next race</button>}
  {r&&<details open={!!g.breakTime}><summary>Previous finish　P{r.pos}　·　+{money(r.prize)}</summary>P10 → P{r.pos} (+{10-r.pos}) · +{r.fans} fans · {r.pts} pts · Best {lap(r.best)}</details>}</div>
  <aside><details open={innerWidth>900}><summary>Live standings</summary>{table(cars.map(c=>c.id))}</details></aside>
@@ -136,11 +142,14 @@ function App(){
  {tab===2&&<><h1>Business</h1><details open><summary>{sponsors[g.league]} · Title sponsor</summary>{rows(revenue(g).map((n,i)=>[['Sponsorship','Ticket sales','Merchandise','Hospitality'][i],'$'+n.toFixed(2)+'/s']))}{rows([['Reputation',g.rep],['Lifetime earnings',money(g.earned)]])}</details>{shop('Operations',[8,9,10,11,12,13])}</>}
  {tab===3&&<><h1>{leagues[g.league]} · Season {g.season}</h1>
  {g.eligible?<button onClick={()=>{if(confirm('Start a new season in the next league? Current season points will reset.')){promote(g);save()}}}>Enter {leagues[g.league+1]}</button>:<p>{g.league<5?'Win an eight-race championship to unlock '+leagues[g.league+1]+'.':'Highest league reached.'}</p>}
+ <details open className="calendar"><summary>Grand Prix calendar</summary>{g.schedule.map((t,i)=>{
+ const current=i===g.round&&!g.breakTime,done=i<g.round
+ return <div key={i} className={'line event '+(current?'you':'')}><b>{String(i+1).padStart(2,'0')}</b><MapIcon id={t}/><span>{names[t]}<small>{character[t]} · {tracks[t].laps} × {(tracks[t].length/1000).toFixed(2)} km</small></span><b>{done?'P'+g.history[g.round-i-1]?.pos:current?'Now':i===g.round+(g.breakTime?0:1)?'Next':''}</b></div>
+ })}</details>
  <details open><summary>Championship · {g.round} of 8 complete</summary>{table(ranking(g.scores),g.scores)}</details>
  {!!g.final.length&&<details><summary>Last championship results</summary>{table(ranking(g.final),g.final)}</details>}
- <details><summary>Calendar</summary>{rows(g.scores.slice(0,8).map((_,i)=>{const t=circuit(g.league,i);return [i+1+'. '+names[t],tracks[t].length+' m × 4']}))}</details>
  <details open><summary>Career</summary>{rows([['Races',g.races],['Wins',g.wins],['Podiums',g.podiums],['Titles',g.titles]])}{rows(g.history.map(h=>[names[h.track],'P'+h.pos+' · '+h.pts+' pts']))}</details></>}
- {tab===4&&<><h1>Settings · v1.2</h1><section><div className="row">Game speed {controls}</div>
+ {tab===4&&<><h1>Settings · v1.3</h1><section><div className="row">Game speed {controls}</div>
  {(['auto','sound','music','reduced','compact'] as const).map((k,i)=><label key={k}>{['Automatic racing','Sound effects','Music','Reduced motion','Compact numbers'][i]}<input type="checkbox" checked={g[k]} onChange={()=>{g[k]=!g[k];save();tone(480)}}/></label>)}
  <h2>Device save</h2><p>{status} · Autosave every 5 seconds</p>
  <button onClick={()=>{save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(g)],{type:'application/json'}));a.download='apex-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}>Export JSON</button>

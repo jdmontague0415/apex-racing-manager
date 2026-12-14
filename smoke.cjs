@@ -16,6 +16,10 @@ const {chromium}=require('playwright'),assert=require('node:assert')
  }
  if(width===375||width===1280)await p.screenshot({path:'view'+width+'.png'})
  }
+ await p.locator('.tour').click()
+ assert.equal(await p.locator('.event').count(),8)
+ assert.equal(new Set(await p.locator('.event polygon').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('points')))).size,8)
+ await p.getByRole('button',{name:'Race',exact:true}).click()
  await p.locator('article button').first().click()
  await p.reload();await p.getByText('Lv 1',{exact:true}).waitFor()
  await p.getByLabel('Pause',{exact:true}).click()

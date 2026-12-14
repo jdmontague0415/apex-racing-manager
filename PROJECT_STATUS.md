@@ -1,3 +1,7 @@
+# Version 1.3
+
+Eight unique road circuits per season, automatic venue changes, race previews, circuit maps and results. Save schema 5 preserves existing races. Passed 17 simulation and persistence tests plus Chrome smoke tests across the development server, production preview and standalone HTML.
+
 # Version 1.2
 
 Management dashboard, six staff careers, payback estimates and unattended races. Schema 4 preserves earlier careers, resets manual strategy choices and initializes new staff positions.

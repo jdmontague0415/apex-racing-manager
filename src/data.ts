@@ -13,14 +13,18 @@ export function effect(i:number,n:number){
  return i<8?[.55,.12,.62,.9,.62,1,.8,.95][i]*(1-Math.exp(-n/32)):
  [n*.18,50+n*35,n*.002,n*.08,n*.12,n*.05][i-8]
 }
-export const names=['Red Rock Speedway','Desert Ridge Raceway','Pine Valley Circuit','Harbor Street Circuit','Alpine Motorsport Park','Grand Meridian Circuit']
+export const names=['Red Rock Speedway','Desert Ridge Raceway','Pine Valley Circuit','Harbor Street Circuit','Alpine Motorsport Park','Grand Meridian Circuit','Coral Bay Circuit','Neon Quay Circuit','Copper Mesa Park']
+export const character=['Oval','Long straights','Flowing bends','Street course','High speed','Mixed sectors','Coastal sweepers','Night streets','Desert switchbacks']
 const paths=[
 [[400,78],[591,78],[685,113],[722,210],[685,307],[591,342],[400,342],[209,342],[115,307],[78,210],[115,113],[209,78]],
 [[400,75],[675,75],[720,150],[657,336],[460,290],[127,348],[78,254],[124,80]],
 [[400,78],[653,80],[714,232],[591,340],[435,204],[253,338],[80,286],[118,130],[240,160]],
 [[400,76],[705,76],[710,190],[527,190],[513,341],[91,335],[90,210],[300,204],[308,80]],
 [[400,90],[655,70],[710,280],[588,336],[340,256],[135,335],[80,187],[192,75]],
-[[400,75],[630,75],[719,180],[615,320],[484,312],[493,189],[309,204],[236,339],[78,277],[125,83]]]
+[[400,75],[630,75],[719,180],[615,320],[484,312],[493,189],[309,204],[236,339],[78,277],[125,83]],
+[[400,80],[658,80],[724,156],[636,302],[509,343],[388,308],[295,190],[182,322],[79,298],[102,110],[238,76]],
+[[400,73],[694,73],[703,320],[567,329],[570,194],[399,195],[381,329],[102,332],[78,212],[222,191],[228,78]],
+[[400,84],[585,78],[720,169],[679,326],[586,274],[477,329],[351,236],[216,330],[79,247],[168,84],[283,149]]]
 // Sample a periodic Catmull-Rom spline, then re-index by arc length.
 export const tracks=paths.map((path,id)=>{
  let raw:number[][]=[],sum=0
@@ -42,7 +46,7 @@ export const tracks=paths.map((path,id)=>{
  })
  const angle=p.map((_,i)=>Math.atan2(p[(i+4)%1024][1]-p[(i+1020)%1024][1],p[(i+4)%1024][0]-p[(i+1020)%1024][0]))
  const curve=angle.map((_,i)=>Math.min(1,Math.abs(Math.sin(angle[(i+13)%1024]-angle[(i+1011)%1024]))*1.7))
- return {p,angle,curve,width:id===3?38:46,length:[1000,1160,1060,950,1240,1130][id],laps:4}
+ return {p,angle,curve,width:id===3?38:46,length:[1000,1160,1060,950,1240,1130,1080,980,1060][id],laps:4}
 })
 
 
